@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Music Porter</title>
+  <link rel="icon" href="images/music-porter-light.ico" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="images/music-porter-dark.ico" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/x-icon" href="images/music-porter.ico">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <button class="icon-btn" id="menu-toggle" aria-label="Show or hide the sidebar">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <a class="brand" href="#home" data-view="home">
+      <img class="icon-light" src="images/music-porter-light.png" alt="Music Porter logo">
+      <img class="icon-dark" src="images/music-porter-dark.png" alt="Music Porter logo">
+      <span class="brand-name">Music Porter</span>
+    </a>
+    <form class="searchbar" id="search-form" role="search">
+      <input id="search-input" type="search" placeholder="Search songs across Spotify &amp; YouTube Music" aria-label="Search songs">
+    </form>
+    <nav class="top-actions">
+      <button class="status-pill" id="badge-youtube">YouTube: Off</button>
+      <button class="status-pill" id="badge-spotify">Spotify: Off</button>
+      <button class="status-pill" id="about-btn">About us</button>
+      <div class="menu-wrap">
+        <button class="avatar" id="avatar-btn" aria-label="Account menu">
+          <svg class="ico" id="avatar-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          <span id="avatar-initial" hidden></span>
+        </button>
+        <div class="menu" id="account-menu">
+          <div class="menu-name" id="menu-name">Not logged in</div>
+          <button class="menu-item" id="menu-profile" hidden>Edit profile</button>
+          <button class="menu-item" id="menu-profile" hidden>Settings</button>
+          <button class="menu-item" id="menu-login">Log in / Sign up</button>
+          <button class="menu-item" id="open-settings">⚙ API Keys</button>
+          <button class="menu-item" id="menu-logout" hidden>Log out</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <div class="shell" id="shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <nav class="rail" aria-label="Main">
+        <button class="rail-btn" data-view="home">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home
+        </button>
+        <button class="rail-btn" data-view="export">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Export
+        </button>
+        <button class="rail-btn" data-view="library">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Library
+        </button>
+      </nav>
+      <div class="side-panel">
+        <h3>Saved playlists</h3>
+        <div id="side-playlists"></div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="banner-warn" id="file-protocol-warn">
+        <strong>Local File Warning:</strong> You opened this file directly via <code>file://</code>. Spotify and Google OAuth logins require a local web server (like <code>http://localhost:5500</code> or VS Code Live Server) to redirect back properly.
+      </div>
+
+      <!-- Home -->
+      <section class="view" id="view-home">
+        <h2 id="welcome">Welcome to Music Porter</h2>
+        <p class="muted">Move playlists between Spotify, YouTube Music and local files. Everything runs in your browser.</p>
+        <div class="cards">
+          <button class="card" data-go="library-add">
+            <span class="card-icon">♡</span>
+            <strong>Add songs to wishlist / library</strong>
+            <small>Search above, then tap ♡ to keep a song in your library.</small>
+          </button>
+          <button class="card" data-go="export">
+            <span class="card-icon">↑</span>
+            <strong>Export songs / playlists</strong>
+            <small>Move a playlist between Spotify, YouTube Music, .csv and .json.</small>
+          </button>
+          <button class="card" data-go="create">
+            <span class="card-icon">+</span>
+            <strong>Create new playlist</strong>
+            <small>Paste a list of songs and turn it into a playlist.</small>
+          </button>
+        </div>
+      </section>
+
+      <!-- Export (the original tool) -->
+      <section class="view" id="view-export" hidden>
+        <div class="row">
+          <div class="slot">
+            <div class="box" id="box-source">
+              <span class="box-label">Source</span>
+              <button class="plus" data-target="source" aria-label="Choose a source">+</button>
+            </div>
+            <p class="caption">Select where you are pulling your playlist from.</p>
+          </div>
+
+          <div class="arrow" aria-hidden="true">➜</div>
+
+          <div class="slot">
+            <div class="box" id="box-destination">
+              <span class="box-label">Destination</span>
+              <button class="plus" data-target="destination" aria-label="Choose a destination">+</button>
+            </div>
+            <p class="caption">Select where your playlist will be saved.</p>
+          </div>
+        </div>
+
+        <div class="action-bar" id="action-bar">
+          <div class="playlist-meta">
+            <label for="playlist-name">Playlist Name:</label>
+            <input type="text" id="playlist-name" value="My Exported Playlist" />
+          </div>
+          <div class="action-buttons">
+            <button class="btn-ghost" id="save-library">♡ Save to library</button>
+            <button class="btn-primary" id="run-transfer" disabled>Select Destination</button>
+          </div>
+        </div>
+
+        <div class="progress-wrap" id="progress-wrap">
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+          <div class="progress-text">
+            <span id="progress-status">Ready</span>
+            <span id="progress-count">0 / 0</span>
+          </div>
+        </div>
+
+        <div class="table-header">
+          <h2>Tracks (<span id="track-count">0</span>)</h2>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:40px;"><input type="checkbox" id="check-all" checked aria-label="Select all tracks"></th>
+                <th>Artist</th>
+                <th>Song</th>
+                <th>Album</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tracks">
+              <tr><td class="empty" colspan="5">Pick a source to load your tracks here.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Library -->
+      <section class="view" id="view-library" hidden>
+        <h2>My library</h2>
+        <div class="gate" id="lib-gate">
+          <p class="muted">Log in to keep liked songs and saved playlists on this device.</p>
+          <button class="btn-primary" data-login>Log in / Sign up</button>
+        </div>
+        <div id="lib-content" hidden>
+          <h3>Liked songs (<span id="liked-count">0</span>)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Song</th><th>Artist</th><th>Source</th><th style="width:50px;"></th></tr></thead>
+              <tbody id="liked-rows"></tbody>
+            </table>
+          </div>
+          <h3>Saved playlists</h3>
+          <div class="pl-grid" id="lib-playlists"></div>
+        </div>
+      </section>
+
+      <!-- Search results -->
+      <section class="view" id="view-search" hidden>
+        <h2>Search <span id="search-query"></span></h2>
+        <p class="muted" id="search-note"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Song</th><th>Artist</th><th>Source</th><th style="width:50px;"></th></tr></thead>
+            <tbody id="search-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Edit Profile -->
+      <section class="view" id="view-profile" hidden>
+        <h2>Search <span id="search-query"></span></h2>
+        <p class="muted" id="search-note"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Song</th><th>Artist</th><th>Source</th><th style="width:50px;"></th></tr></thead>
+            <tbody id="search-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<input type="file" id="file-input" accept=".csv,.json,application/json,text/csv" hidden />
+
+<!-- Platform / File Picker Modal -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close" data-close>×</button>
+    <h2 id="modal-title">Choose Platform</h2>
+    <button class="opt" data-choice="Spotify"><span>Spotify</span><span class="tag" id="tag-spotify">Connect Account</span></button>
+    <button class="opt" data-choice="YouTube Music"><span>YouTube Music</span><span class="tag" id="tag-youtube">Connect Account</span></button>
+    <div class="or">or local backup file</div>
+    <div class="files">
+      <button class="opt" data-choice=".csv" data-file="csv">.csv</button>
+      <button class="opt" data-choice=".json" data-file="json">.json</button>
+    </div>
+  </div>
+</div>
+
+<!-- Playlist Selector Modal (Shown after logging into Spotify or YouTube) -->
+<div class="overlay" id="playlist-overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close" data-close>×</button>
+    <h2 id="playlist-modal-title">Select a Playlist</h2>
+    <div id="playlist-list">Loading playlists...</div>
+  </div>
+</div>
+
+<!-- API Keys Settings Modal -->
+<div class="overlay" id="settings-overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close" data-close>×</button>
+    <h2>Client API Keys</h2>
+    <div class="helper-box">
+      <strong>Your Redirect URI (add this to Spotify &amp; Google Console):</strong><br>
+      <span id="current-redirect-uri"></span>
+    </div>
+    <div class="field">
+      <label for="key-spotify">Spotify Client ID</label>
+      <input type="text" id="key-spotify" placeholder="Paste Spotify Client ID">
+    </div>
+    <div class="field">
+      <label for="key-google">Google / YouTube OAuth Client ID</label>
+      <input type="text" id="key-google" placeholder="Paste Google Client ID (.apps.googleusercontent.com)">
+    </div>
+    <button class="btn-primary" id="save-keys" style="width:100%;">Save Keys</button>
+  </div>
+</div>
+
+<!-- Log in / Sign up -->
+<div class="overlay" id="login-overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close" data-close>×</button>
+    <h2 id="login-title">Log in</h2>
+    <p class="hint note" id="login-note" hidden></p>
+    <div class="seg" id="login-provider">
+      <button data-provider="local" class="on">On this device</button>
+      <button data-provider="server" id="seg-server">Server account</button>
+    </div>
+    <p class="hint" id="login-hint"></p>
+    <div class="chips" id="local-profiles"></div>
+    <div class="field">
+      <label for="login-name" id="login-name-label">Profile name</label>
+      <input type="text" id="login-name" autocomplete="username">
+    </div>
+    <div class="field">
+      <label for="login-pass" id="login-pass-label">Passcode (optional)</label>
+      <input type="password" id="login-pass" autocomplete="current-password">
+    </div>
+    <p class="form-error" id="login-error" role="alert"></p>
+    <button class="btn-primary" id="login-submit" style="width:100%;">Log in</button>
+    <button class="change" id="login-switch">New here? Create a profile</button>
+  </div>
+</div>
+
+<!-- Profile settings -->
+<div class="overlay" id="profile-overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close" data-close>×</button>
+    <h2>Edit profile</h2>
+    <p class="hint" id="profile-summary"></p>
+    <label class="check"><input type="checkbox" id="profile-student"> I'm a student</label>
+    <div class="field">
+      <label for="profile-school">School / university</label>
+      <input type="text" id="profile-school" placeholder="e.g. University of Birmingham">
+    </div>
+    <button class="btn-primary" id="profile-save" style="width:100%;">Save</button>
+    <button class="change" id="profile-delete">Delete this profile from this device</button>
+  </div>
+</div>
+
+<!-- Create playlist -->
+<div class="overlay" id="create-overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close" data-close>×</button>
+    <h2>Create new playlist</h2>
+    <div class="field">
+      <label for="create-name">Playlist name</label>
+      <input type="text" id="create-name" placeholder="My new playlist">
+    </div>
+    <div class="field">
+      <label for="create-songs">Songs, one per line (Artist - Title)</label>
+      <textarea id="create-songs" placeholder="Daft Punk - Get Lucky&#10;Adele - Hello"></textarea>
+    </div>
+    <p class="form-error" id="create-error" role="alert"></p>
+    <button class="btn-primary" id="create-submit" style="width:100%;">Create playlist</button>
+  </div>
+</div>
+
+<!-- About -->
+<div class="overlay" id="about-overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close" data-close>×</button>
+    <h2>About Music Porter</h2>
+    <p class="muted">Music Porter moves playlists between Spotify, YouTube Music and local .csv / .json backup files.</p>
+    <p class="muted">Matching and exporting happen in your browser. Profiles, liked songs and saved playlists are stored on this device. If a server account is enabled, only that light profile data (student status, liked songs and saved playlists) is synced to the server.</p>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/cleanup.js"></script>
+<script src="js/spotify.js"></script>
+<script src="js/youtube.js"></script>
+<script src="js/transfer.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/account.js"></script>
+<script src="js/library.js"></script>
+<script src="js/search.js"></script>
+<script src="js/router.js"></script>
+<script src="js/main.js"></script>
+<script>
+  if (typeof openModal !== 'function') {
+    var w = document.getElementById('file-protocol-warn');
+    w.style.display = 'block';
+    w.innerHTML = '<strong>Scripts failed to load.</strong> The page cannot run without the files in the <code>js/</code> folder. ' +
+      'Serve the whole <code>playlist-tool</code> folder (not just <code>index.html</code>) and check the browser console (F12) for blocked or 404 files.';
+  }
+</script>
+</body>
+</html>
